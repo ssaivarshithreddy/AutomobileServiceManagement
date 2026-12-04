@@ -1,0 +1,383 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AutoCare — Service Centre Management</title>
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <div class="ambient-canvas" aria-hidden="true">
+    <div class="orb orb-1"></div>
+    <div class="orb orb-2"></div>
+    <div class="orb orb-3"></div>
+  </div>
+
+  <div class="app-shell">
+    <!-- Top Floating Glass Bar -->
+    <header class="glass-header glass-panel">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M14 16H9m10 0h3v-3.15a1 1 0 0 0-.84-.99L16 11l-2.7-3.6a1 1 0 0 0-.8-.4H5.24a2 2 0 0 0-1.8 1.1l-.8 1.63A6 6 0 0 0 2 12.42V16h2" />
+            <circle cx="6.5" cy="16.5" r="2.5" />
+            <circle cx="16.5" cy="16.5" r="2.5" />
+          </svg>
+        </div>
+        <div>
+          <h1>AutoCare</h1>
+          <p class="subtitle">Service Centre Management</p>
+        </div>
+      </div>
+
+      <div class="header-actions">
+        <div class="storage-pill" id="storageStatus" title="Atomic binary persistence file">
+          <span class="status-dot"></span>
+          <span class="mono" id="fileStatusText">service_records.dat • 0 visits</span>
+        </div>
+        <button class="btn btn-ghost" id="btnExportCsv" type="button" title="Download CSV backup for accounting">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+          <span>Export CSV</span>
+        </button>
+        <button class="btn btn-ghost" id="btnReload" type="button" title="Reload records from service_records.dat">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg>
+          <span>Reload</span>
+        </button>
+        <button class="btn btn-ghost" id="btnSave" type="button" title="Save records to service_records.dat">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg>
+          <span>Save</span>
+        </button>
+        <button class="btn btn-primary" id="btnOpenRegister" type="button">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+          <span>Log Service Visit</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Minimalist KPI Row -->
+    <section class="kpi-grid" aria-label="Service overview metrics">
+      <article class="kpi-card glass-panel">
+        <span class="kpi-label">Total Service Visits</span>
+        <div class="kpi-value-row">
+          <strong class="kpi-value mono" id="kpiCount">0</strong>
+          <span class="kpi-meta mono" id="kpiUniqueMeta">0 unique vehicles</span>
+        </div>
+        <span class="kpi-meta" id="kpiRegularMeta">0 regular returning vehicles</span>
+      </article>
+
+      <article class="kpi-card glass-panel">
+        <span class="kpi-label">Total Revenue</span>
+        <strong class="kpi-value mono" id="kpiRevenue">INR 0.00</strong>
+        <span class="kpi-meta" id="kpiBreakdown">Parts &amp; Labour combined</span>
+      </article>
+
+      <article class="kpi-card glass-panel">
+        <span class="kpi-label">Average Service Bill</span>
+        <strong class="kpi-value mono" id="kpiAverage">INR 0.00</strong>
+        <span class="kpi-meta">Per service visit</span>
+      </article>
+
+      <article class="kpi-card glass-panel">
+        <span class="kpi-label">Highest Service Bill</span>
+        <strong class="kpi-value mono" id="kpiHighest">INR 0.00</strong>
+        <span class="kpi-meta mono" id="kpiHighestVehicle">No records yet</span>
+      </article>
+    </section>
+
+    <!-- Toolbar: View Tabs, Search, QuickSort -->
+    <section class="toolbar glass-panel">
+      <div class="segmented-tabs" role="tablist" aria-label="Application views">
+        <button class="tab-btn active" data-tab="registry" role="tab" aria-selected="true" type="button">
+          All Services
+        </button>
+        <button class="tab-btn" data-tab="regular" role="tab" aria-selected="false" type="button">
+          Regular Customers
+        </button>
+        <button class="tab-btn" data-tab="high-cost" role="tab" aria-selected="false" type="button">
+          High-Cost Filter
+        </button>
+        <button class="tab-btn" data-tab="summary" role="tab" aria-selected="false" type="button">
+          Daily Summary
+        </button>
+      </div>
+
+      <div class="toolbar-controls" id="registryControls">
+        <div class="search-box">
+          <svg class="search-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+          <input type="text" id="searchInput" placeholder="Search vehicle, customer, phone..." autocomplete="off" />
+          <button class="clear-search hidden" id="btnClearSearch" type="button" aria-label="Clear search">&times;</button>
+        </div>
+
+        <div class="sort-group">
+          <button class="btn btn-glass-sm" id="btnSortDesc" type="button" title="Run C QuickSort Descending">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5h10"/><path d="M11 9h7"/><path d="M11 13h4"/><path d="M3 17l3 3 3-3"/><path d="M6 18V4"/></svg>
+            <span>Cost: High → Low</span>
+          </button>
+          <button class="btn btn-glass-sm" id="btnSortAsc" type="button" title="Run C QuickSort Ascending">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5h4"/><path d="M11 9h7"/><path d="M11 13h10"/><path d="M3 7l3-3 3 3"/><path d="M6 4v14"/></svg>
+            <span>Low → High</span>
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- High-Cost Threshold Controls -->
+    <section class="filter-bar glass-panel hidden" id="highCostBar">
+      <div class="filter-left">
+        <label for="thresholdInput" class="filter-label">Minimum Service Cost (INR)</label>
+        <div class="threshold-input-wrap">
+          <input type="number" id="thresholdInput" min="0" step="100" value="5000" />
+          <button class="btn btn-primary btn-sm" id="btnApplyThreshold" type="button">Filter</button>
+        </div>
+      </div>
+      <div class="preset-chips">
+        <span class="chip-label">Quick presets:</span>
+        <button class="chip" data-threshold="2000" type="button">&gt; 2,000</button>
+        <button class="chip active" data-threshold="5000" type="button">&gt; 5,000</button>
+        <button class="chip" data-threshold="10000" type="button">&gt; 10,000</button>
+        <button class="chip" data-threshold="25000" type="button">&gt; 25,000</button>
+      </div>
+    </section>
+
+    <!-- Daily Summary Panel -->
+    <section class="summary-section hidden" id="summarySection">
+      <div class="summary-controls glass-panel">
+        <div class="summary-date-group">
+          <label for="summaryDateInput" class="filter-label">Target Service Date</label>
+          <input type="date" id="summaryDateInput" />
+          <button class="btn btn-primary btn-sm" id="btnRunSummary" type="button">Generate Report</button>
+          <button class="btn btn-ghost btn-sm" id="btnSummaryAll" type="button">All Dates</button>
+        </div>
+        <div class="summary-badge mono" id="summaryDateLabel">Showing: All Dates</div>
+      </div>
+
+      <div class="summary-stats-grid">
+        <div class="mini-stat glass-panel">
+          <span class="kpi-label">Vehicles Serviced</span>
+          <strong class="mono" id="sumVehicles">0</strong>
+        </div>
+        <div class="mini-stat glass-panel">
+          <span class="kpi-label">Parts Revenue</span>
+          <strong class="mono" id="sumParts">INR 0.00</strong>
+        </div>
+        <div class="mini-stat glass-panel">
+          <span class="kpi-label">Labour Revenue</span>
+          <strong class="mono" id="sumLabour">INR 0.00</strong>
+        </div>
+        <div class="mini-stat glass-panel accent-stat">
+          <span class="kpi-label">Daily Total Revenue</span>
+          <strong class="mono" id="sumTotal">INR 0.00</strong>
+        </div>
+      </div>
+    </section>
+
+    <!-- Main Data Table Card -->
+    <main class="table-card glass-panel">
+      <div class="table-header-row">
+        <h2 id="tableTitle">Service Records</h2>
+        <span class="record-pill mono" id="tableCountBadge">0 records</span>
+      </div>
+
+      <div class="table-wrap">
+        <table class="service-table" id="mainServiceTable">
+          <thead id="tableHead">
+            <tr>
+              <th>Vehicle No.</th>
+              <th>Customer &amp; Model</th>
+              <th>Service &amp; Status</th>
+              <th>Date</th>
+              <th class="num">Parts</th>
+              <th class="num">Labour</th>
+              <th class="num">Total Cost</th>
+              <th class="actions-col">Actions</th>
+            </tr>
+          </thead>
+          <tbody id="recordsTbody"></tbody>
+        </table>
+      </div>
+
+      <div class="empty-state hidden" id="emptyState">
+        <div class="empty-icon">
+          <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="8" y1="12" x2="16" y2="12"/></svg>
+        </div>
+        <h3 id="emptyTitle">No matching service records</h3>
+        <p id="emptyDesc">Log a new service visit or adjust your search and filter criteria.</p>
+      </div>
+    </main>
+  </div>
+
+  <!-- Register / Edit Service Visit Modal -->
+  <div class="modal-backdrop hidden" id="formModal" role="dialog" aria-modal="true" aria-labelledby="formModalTitle">
+    <div class="modal-glass glass-panel">
+      <div class="modal-head">
+        <div>
+          <h2 id="formModalTitle">Log Service Visit</h2>
+          <p class="modal-sub" id="formModalSub">Enter vehicle number — returning customers auto-fill</p>
+        </div>
+        <button class="icon-close" id="btnCloseFormModal" type="button" aria-label="Close modal">&times;</button>
+      </div>
+
+      <div class="returning-banner hidden" id="returningBanner">
+        <span class="status-dot"></span>
+        <span id="returningBannerText">Returning regular customer detected.</span>
+      </div>
+
+      <div class="form-alert hidden" id="formAlert" role="alert"></div>
+
+      <form id="vehicleForm" novalidate>
+        <div class="form-grid">
+          <div class="field">
+            <label for="fVehicleNumber">Vehicle Number</label>
+            <input type="text" id="fVehicleNumber" placeholder="e.g. KA01AB1234" maxlength="19" required />
+          </div>
+          <div class="field">
+            <label for="fCustomerName">Customer Name</label>
+            <input type="text" id="fCustomerName" placeholder="e.g. Ramesh Kumar" maxlength="49" required />
+          </div>
+          <div class="field">
+            <label for="fCustomerPhone">Customer Phone (Optional)</label>
+            <input type="tel" id="fCustomerPhone" placeholder="e.g. 9876543210" maxlength="19" />
+          </div>
+          <div class="field">
+            <label for="fVehicleModel">Vehicle Model</label>
+            <input type="text" id="fVehicleModel" placeholder="e.g. Honda City" maxlength="49" required />
+          </div>
+          <div class="field">
+            <label for="fServiceType">Service Type</label>
+            <input type="text" id="fServiceType" placeholder="e.g. Full Service, Oil Change" maxlength="49" required />
+          </div>
+          <div class="field">
+            <label for="fStatus">Job Status</label>
+            <select id="fStatus">
+              <option value="In Progress">In Progress</option>
+              <option value="Completed">Completed</option>
+              <option value="Delivered">Delivered</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="fServiceDate">Service Date</label>
+            <input type="date" id="fServiceDate" min="2000-01-01" max="2100-12-31" required />
+          </div>
+          <div class="field-row-costs">
+            <div class="field">
+              <label for="fPartsCost">Parts Cost (INR)</label>
+              <input type="number" id="fPartsCost" min="0" step="0.01" placeholder="0.00" required />
+            </div>
+            <div class="field">
+              <label for="fLabourCost">Labour Cost (INR)</label>
+              <input type="number" id="fLabourCost" min="0" step="0.01" placeholder="0.00" required />
+            </div>
+          </div>
+        </div>
+
+        <div class="live-bill-preview">
+          <span>Calculated Total Service Cost</span>
+          <strong class="mono" id="liveTotalPreview">INR 0.00</strong>
+        </div>
+
+        <div class="modal-foot">
+          <button class="btn btn-ghost" id="btnCancelForm" type="button">Cancel</button>
+          <button class="btn btn-primary" id="btnSubmitForm" type="submit">Save Visit</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Vehicle Service History Modal -->
+  <div class="modal-backdrop hidden" id="historyModal" role="dialog" aria-modal="true" aria-labelledby="historyTitle">
+    <div class="modal-glass modal-lg glass-panel">
+      <div class="modal-head">
+        <div>
+          <span class="invoice-tag">CUSTOMER SERVICE HISTORY</span>
+          <h2 id="historyTitle" class="mono">KA01AB1234</h2>
+          <p class="modal-sub" id="historySub">—</p>
+        </div>
+        <button class="icon-close" id="btnCloseHistory" type="button" aria-label="Close history">&times;</button>
+      </div>
+
+      <div class="history-summary-strip">
+        <div class="history-stat">
+          <span>Total Visits</span>
+          <strong class="mono" id="histVisits">0</strong>
+        </div>
+        <div class="history-stat">
+          <span>Lifetime Spend</span>
+          <strong class="mono" id="histSpend">INR 0.00</strong>
+        </div>
+        <button class="btn btn-primary btn-sm" id="btnLogVisitFromHistory" type="button">+ Log New Visit</button>
+      </div>
+
+      <div class="history-list" id="historyList"></div>
+
+      <div class="modal-foot">
+        <button class="btn btn-ghost" id="btnCloseHistoryFoot" type="button">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Invoice Modal (Calculate Total Bill) -->
+  <div class="modal-backdrop hidden" id="invoiceModal" role="dialog" aria-modal="true" aria-labelledby="invoiceTitle">
+    <div class="modal-glass invoice-sheet glass-panel" id="printableInvoice">
+      <div class="modal-head">
+        <div>
+          <span class="invoice-tag" id="invoiceIdTag">AUTOMOBILE SERVICE INVOICE</span>
+          <h2 id="invoiceTitle" class="mono">KA01AB1234</h2>
+        </div>
+        <button class="icon-close no-print" id="btnCloseInvoice" type="button" aria-label="Close invoice">&times;</button>
+      </div>
+
+      <div class="invoice-details">
+        <div class="inv-row"><span>Customer Name</span><strong id="invCustomer">—</strong></div>
+        <div class="inv-row"><span>Phone</span><strong class="mono" id="invPhone">—</strong></div>
+        <div class="inv-row"><span>Vehicle Model</span><strong id="invModel">—</strong></div>
+        <div class="inv-row"><span>Service Type</span><strong id="invService">—</strong></div>
+        <div class="inv-row"><span>Job Status</span><strong id="invStatus">—</strong></div>
+        <div class="inv-row"><span>Service Date</span><strong class="mono" id="invDate">—</strong></div>
+      </div>
+
+      <div class="invoice-divider"></div>
+
+      <div class="invoice-breakdown">
+        <div class="inv-row"><span>Parts Cost</span><span class="mono" id="invParts">INR 0.00</span></div>
+        <div class="inv-row"><span>Labour Cost</span><span class="mono" id="invLabour">INR 0.00</span></div>
+        <div class="inv-total">
+          <span>TOTAL BILL</span>
+          <strong class="mono" id="invTotal">INR 0.00</strong>
+        </div>
+      </div>
+
+      <div class="modal-foot no-print">
+        <button class="btn btn-ghost" id="btnCloseInvoiceFoot" type="button">Close</button>
+        <button class="btn btn-primary" id="btnPrintInvoice" type="button">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>
+          <span>Print Invoice</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Delete Confirmation Modal -->
+  <div class="modal-backdrop hidden" id="confirmModal" role="dialog" aria-modal="true" aria-labelledby="confirmTitle">
+    <div class="modal-glass modal-sm glass-panel">
+      <div class="modal-head">
+        <h2 id="confirmTitle">Remove Visit</h2>
+        <button class="icon-close" id="btnCloseConfirm" type="button" aria-label="Close">&times;</button>
+      </div>
+      <p class="confirm-text">Are you sure you want to remove visit <strong class="mono" id="confirmVnum"></strong> from the service register? This updates <span class="mono">service_records.dat</span>.</p>
+      <div class="modal-foot">
+        <button class="btn btn-ghost" id="btnCancelConfirm" type="button">Cancel</button>
+        <button class="btn btn-danger" id="btnConfirmDelete" type="button">Remove</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Notifications -->
+  <div class="toast-stack" id="toastStack" aria-live="polite"></div>
+
+  <script src="/app.js"></script>
+</body>
+</html>
